@@ -96,3 +96,6 @@ venues:
     address: "3 Rue de Provence, Échirolles"
   - name: "Oobee Cowork"
     address: "51 Boulevard des Alpes, Meylan"
+  - name: "Ecedi"
+    address: "30 Boulevard Gambetta, Grenoble"
+    details: "3ème étage"
