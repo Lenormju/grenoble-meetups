@@ -9,6 +9,7 @@ location:
   address: "17 rue du Pré Ruffier, Saint-Martin-d'Hères"
 links:
   - url: "https://gancio.ghspace.fr/event/aprem-creatif"
+    label: "Informations"
 ---
 
 Vous aimez dessiner, coudre, peindre, tailler du bois, écrire ou imprimer en 3D ? Nous aussi !

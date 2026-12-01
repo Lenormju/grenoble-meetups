@@ -9,6 +9,7 @@ location:
   address: "17 rue du Pré Ruffier, Saint-Martin-d'Hères"
 links:
   - url: "https://gancio.ghspace.fr/event/atelier-osdev-1"
+    label: "Informations"
 ---
 
 Comme on est des bons gros geekos et qu'on aime un peu trop les PCs, on a étudié un peu le bouzin pour voir comment marche le système d'exploitation.
