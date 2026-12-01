@@ -36,13 +36,16 @@ links:                 # a venue or map link goes here, not under `location` —
   - url: "https://..."   # optional — omit if no URL provided
     label: "S'inscrire"  # always set one — see "Link labels" below
 aliases: ["/meetups/YYYY-MM/old-file-name/"]  # only when an existing event is renamed/moved — see "Moving or renaming an event"
-price: "payant"  # optional — omit if free (the default); "payant" for a ticketed event whose tarif we don't track, or a number for a known price in EUR
+price: 80  # optional — omit if free (the default); else a number in EUR, never a word
 ---
 ```
 
 `price` is invisible on the page — it only feeds the `offers` of the `Event` JSON-LD. Omitting it
-asserts the event is free, which is correct for nearly every meetup. Set `"payant"` for ticketed
-conferences (DrupalCamp, GreHack, Alpes Craft, Agile Games Alpes…) rather than guessing an amount.
+asserts the event is free, which is correct for nearly every meetup. For a ticketed event
+(DrupalCamp, GreHack, Alpes Craft, Agile Games Alpes…) give the cheapest standard ticket as a
+number in EUR. A non-numeric value such as `"payant"` **fails the build** (`single.html` calls
+`errorf`): without `price` and `priceCurrency`, Search Console flags the offer. If the tarif isn't
+announced yet, ask the user rather than guessing.
 
 ## Quoting
 
@@ -54,8 +57,7 @@ startTime: "soir"          # quoted
 endDate: "2026-11-07"      # quoted
 title: "Meetup CARA 🏢"    # quoted
 linkedinPost: "https://…"  # quoted
-price: "payant"            # quoted when a word…
-price: 15                  # …bare when a number
+price: 15                  # bare — a number
 cancelled: true            # bare — a boolean; quoting it breaks the site, see below
 ```
 
