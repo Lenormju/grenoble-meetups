@@ -27,6 +27,7 @@ startTime: "19:00"   # HH:MM strongly preferred (drives the iCal feed's event st
 endDate: "YYYY-MM-DD"  # optional — only for multi-day events (conferences, festivals)
 endTime: "20:00"  # optional — time on endDate (else startDate); same grammar as startTime, HH:MM/midi/après-midi/soir
 groups: ["slug"]  # required — organizer group slug(s), e.g. ["humantalks"] or ["securimag", "hackerspace"]
+people: ["Prénom Nom"]  # optional — extra people to @-mention in the LinkedIn newsletter (speaker…); the group's own `people` are added automatically. Not displayed on the site
 location:       # optional — omit if unknown
   name: "Le Minimistan / Cowork in Grenoble"
   address: "Cour Marcel Reymond, Rue des Minimes, Grenoble"  # optional

@@ -78,6 +78,30 @@ Règles :
   aucun lien, **omettre la ligne d'URL** : ne jamais se replier sur la page de l'événement sur
   grenoble-meetups.fr, la ligne de clôture du post y renvoie déjà
 - Pas de `hashtag#`, juste `#grenoble_meetups`
+- **Mentions : une ligne `@Prénom Nom` sous l'URL** (intervenants, organisateurs), plusieurs noms
+  séparés par un espace sur la même ligne (`@Emmanuel Hugonnet @Horacio Gonzalez`). Omettre la
+  ligne si aucun nom n'est connu.
+
+  Pourquoi un `@` en texte brut : LinkedIn ne crée une vraie mention que lorsqu'on tape `@` dans
+  son éditeur et qu'on choisit la personne dans la liste déroulante. Un nom collé reste du texte.
+  Le marqueur sert donc de repère : après collage, effacer la dernière lettre du nom puis la
+  retaper ouvre la liste, et on clique sur la bonne personne.
+
+  Source des noms : deux champs optionnels `people: ["Prénom Nom", …]`.
+  - dans `content/groups/<slug>/_index.md` : les personnes à mentionner pour **chaque** événement
+    du groupe (organisateurs récurrents) ;
+  - dans le front matter de l'événement : les personnes en plus pour cet événement (intervenant…).
+
+  La ligne d'un événement = noms de ses groupes (dans l'ordre de `groups`), puis noms de
+  l'événement, **sans doublon**. Les deux champs s'additionnent, rien n'est remplacé.
+
+  Ne jamais inventer un nom. Si les deux champs sont vides mais que la `description` ou le corps
+  nomment un intervenant, le **proposer** à l'utilisateur (« à ajouter dans `people` ? ») au
+  lieu de le mettre silencieusement dans le post.
+  ```bash
+  # people d'un groupe
+  grep -h '^people:' content/groups/<slug>/_index.md
+  ```
 
 ### Structure du post
 

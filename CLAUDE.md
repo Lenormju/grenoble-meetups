@@ -117,6 +117,10 @@ Three conventions follow:
 
 Two things a deadline still needs: the organiser's `groups`, so the JSON-LD gets an `organizer`; and an explicit `label` on every link, since the `S'inscrire` default is wrong for a call for papers.
 
+### `people` (LinkedIn mentions)
+
+Optional `people: ["Prénom Nom", …]` on an event, and on a group's `content/groups/<slug>/_index.md`. No layout reads it: it exists only for the `/newsletter-linkedin` skill, which prints an `@Prénom Nom` line under each event of the post. An event's line is its groups' `people` (in `groups` order) followed by its own, de-duplicated — the two add up, the event's never replaces the group's. Names must be written as they appear on LinkedIn, since the `@` is retyped by hand to pick the profile.
+
 ### Month `_index.md` front matter
 
 ```yaml
