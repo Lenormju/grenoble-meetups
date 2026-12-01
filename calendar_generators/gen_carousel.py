@@ -92,6 +92,24 @@ hr { border: none; border-top: 2px solid #e2e8f0; margin-bottom: 36px; }
 .bot { background: #f8fafc; border-top: 1px solid #e2e8f0; height: 56px;
        display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .bot span { color: #94a3b8; font-size: 18px; font-weight: 500; }
+
+/* Crowded days: the 160 px header and fixed-size cards fit two events, not three.
+   Scale everything down by event count (n3 = 3 events, n4 = 4 or more). */
+.n3 .body, .n4 .body { padding-top: 24px; }
+.n3 .big-day, .n3 .day-name { font-size: 130px; letter-spacing: -5px; }
+.n3 .month-lbl { font-size: 26px; margin-bottom: 22px; }
+.n3 hr { margin-bottom: 28px; }
+.n3 .events { gap: 30px; }
+.n3 .evt-title { font-size: 40px; margin-bottom: 8px; }
+.n3 .evt-meta { font-size: 26px; margin-bottom: 8px; }
+.n3 .evt-desc { font-size: 22px; -webkit-line-clamp: 2; }
+.n4 .big-day, .n4 .day-name { font-size: 80px; letter-spacing: -3px; }
+.n4 .month-lbl { font-size: 22px; margin-bottom: 10px; }
+.n4 hr { margin-bottom: 14px; }
+.n4 .events { gap: 14px; }
+.n4 .evt-title { font-size: 30px; margin-bottom: 4px; }
+.n4 .evt-meta { font-size: 21px; margin-bottom: 4px; }
+.n4 .evt-desc { font-size: 18px; -webkit-line-clamp: 1; }
 """
 
 
@@ -193,10 +211,11 @@ def day_card_html(year: int, month: int, day: int, events: list[Event],
             f'</div>'
         )
     events_html = "".join(event_parts)
+    density = "n4" if len(events) >= 4 else "n3" if len(events) == 3 else ""
 
     return (
         f'<!DOCTYPE html><html><head><meta charset="utf-8">'
-        f'<style>{font_css}{CARD_CSS}</style></head><body>'
+        f'<style>{font_css}{CARD_CSS}</style></head><body class="{density}">'
         f'<div class="top">'
         f'<div class="brand">Meetups Grenoble · grenoble-meetups.fr</div>'
         f'<div class="slide-n">{slide_num}/{total}</div>'
@@ -217,8 +236,18 @@ def day_card_html(year: int, month: int, day: int, events: list[Event],
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def screenshot(page, html: str, path: Path) -> None:
+def screenshot(page, html: str, path: Path, check_fit: bool = False) -> None:
     page.set_content(html, wait_until="load")
+    if check_fit:
+        # Fail loudly rather than publish a clipped slide: content taller than the
+        # page squeezes the footer, and .events silently hides what overflows it.
+        overflow = page.evaluate(
+            "() => { const e = document.querySelector('.events');"
+            " return Math.max(document.body.scrollHeight - innerHeight,"
+            " e.scrollHeight - e.clientHeight); }"
+        )
+        if overflow > 0:
+            raise SystemExit(f"{path.name}: content overflows its slide by {overflow}px")
     page.screenshot(path=str(path))
 
 
@@ -260,7 +289,8 @@ def main() -> None:
 
             for idx, day in enumerate(event_days, 2):
                 p = out / f"{prefix}_{idx:02d}.png"
-                screenshot(page, day_card_html(year, month, day, by_start[day], idx, total, font_css), p)
+                screenshot(page, day_card_html(year, month, day, by_start[day], idx, total, font_css), p,
+                           check_fit=True)
                 png_paths.append(p)
                 print(f"  ✓ {idx}/{total}: {day} {month_label(year, month)}")
 
