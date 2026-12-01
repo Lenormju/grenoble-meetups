@@ -99,3 +99,5 @@ venues:
   - name: "Ecedi"
     address: "30 Boulevard Gambetta, Grenoble"
     details: "3ème étage"
+  - name: "CAP Berriat"
+    address: "21 Rue Boucher de Perthes, Grenoble"
