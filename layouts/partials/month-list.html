@@ -1,0 +1,9 @@
+{{/* A list of month sections with their event count. Context: []page, already ordered. */}}
+<ul class="month-list">
+  {{ range . }}
+    <li>
+      <a href="{{ .RelPermalink }}">{{ partial "fr-month-name.html" .Date }} {{ .Date.Year }}</a>
+      <span class="event-count">{{ len .RegularPages }} événement{{ if gt (len .RegularPages) 1 }}s{{ end }}</span>
+    </li>
+  {{ end }}
+</ul>

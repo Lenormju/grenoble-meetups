@@ -144,6 +144,7 @@ linkedinPost: "https://..."   # optional
 - `layouts/partials/month-calendar.html` — calendar grid partial; supports `endDate` for multi-day event spans. The one place that still reads `startTime` directly and prints it raw, rather than going through `event-times.html`. Its group filter behaves differently by viewport, on purpose: on desktop it *highlights* matching days (`.cell-match`) because the whole month stays visible and should stay in view; on mobile it *hides* the others (`.cell-no-match` is `display:none`) because space is tight. Don't "fix" one to match the other
 - `layouts/partials/event-title.html` — an event title with its trailing emoji wrapped in `aria-hidden` (decorative, would be read aloud); the content files keep the emoji. Use it wherever an event title is rendered as HTML
 - `layouts/partials/fr-month-name.html` — French month name helper
+- `layouts/partials/month-list.html` — a list of months with their event count, used twice under the current month (on `/` and `/meetups/`): « Mois à venir » in chronological order, then « Mois passés » from the most recent back
 - `layouts/partials/seo.html` — meta description, canonical, Open Graph and Twitter tags; called from `baseof.html` for every page
 - `layouts/partials/og-image.html` — builds the social card, returns its absolute URL
 - `layouts/partials/text-wrap.html` — line-breaking helper for `images.Text`

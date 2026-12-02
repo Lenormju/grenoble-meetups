@@ -396,7 +396,7 @@ header nav { display: flex; align-items: center; gap: 1rem; }
   flex-shrink: 0;
 }
 
-/* ─── Past months list (bottom of /meetups/) ─── */
+/* ─── Other months: upcoming, then past (bottom of / and /meetups/) ─── */
 .past-months {
   margin-top: 2.5rem;
   padding-top: 1.5rem;
@@ -408,6 +408,7 @@ header nav { display: flex; align-items: center; gap: 1rem; }
   font-weight: 600;
   margin: 0 0 0.75rem 0;
 }
+.month-list + h2 { margin-top: 1.5rem; }
 .month-list {
   list-style: none;
   margin: 0;
@@ -421,6 +422,10 @@ header nav { display: flex; align-items: center; gap: 1rem; }
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
+}
+/* One month per line on mobile: wrapping paired months at random. */
+@media (max-width: 640px) {
+  .month-list { flex-direction: column; }
 }
 .month-list a { text-decoration: none; }
 .month-list a:hover { text-decoration: underline; }

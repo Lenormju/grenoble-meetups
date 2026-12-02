@@ -41,23 +41,27 @@
   {{ end }}
 {{ end }}
 
-{{/* List of other months (excluding current) */}}
-{{ $otherMonths := slice }}
-{{ range $section.Sections.ByDate.Reverse }}
-  {{ if ne (.Date.Format "2006-01") $currentMonthStr }}
-    {{ $otherMonths = $otherMonths | append . }}
+{{/* Other months, split around the current one: upcoming in chronological
+   order (next month first), past from the most recent back. */}}
+{{ $upcoming := slice }}
+{{ $past := slice }}
+{{ range $section.Sections.ByDate }}
+  {{ $m := .Date.Format "2006-01" }}
+  {{ if gt $m $currentMonthStr }}
+    {{ $upcoming = $upcoming | append . }}
+  {{ else if lt $m $currentMonthStr }}
+    {{ $past = $past | append . }}
   {{ end }}
 {{ end }}
-{{ if $otherMonths }}
+{{ if or $upcoming $past }}
   <section class="past-months">
-    <h2>Autres mois</h2>
-    <ul class="month-list">
-      {{ range $otherMonths }}
-        <li>
-          <a href="{{ .RelPermalink }}">{{ partial "fr-month-name.html" .Date }} {{ .Date.Year }}</a>
-          <span class="event-count">{{ len .RegularPages }} événement{{ if gt (len .RegularPages) 1 }}s{{ end }}</span>
-        </li>
-      {{ end }}
-    </ul>
+    {{ with $upcoming }}
+      <h2>Mois à venir</h2>
+      {{ partial "month-list.html" . }}
+    {{ end }}
+    {{ with $past }}
+      <h2>Mois passés</h2>
+      {{ partial "month-list.html" (collections.Reverse .) }}
+    {{ end }}
   </section>
 {{ end }}
