@@ -145,7 +145,7 @@ linkedinPost: "https://..."   # optional
 - `layouts/partials/event-title.html` — an event title with its trailing emoji wrapped in `aria-hidden` (decorative, would be read aloud); the content files keep the emoji. Use it wherever an event title is rendered as HTML
 - `layouts/partials/fr-month-name.html` — French month name helper
 - `layouts/partials/month-list.html` — a list of months with their event count, used twice under the current month (on `/` and `/meetups/`): « Mois à venir » in chronological order, then « Mois passés » from the most recent back
-- `layouts/partials/seo.html` — meta description, canonical, Open Graph and Twitter tags; called from `baseof.html` for every page
+- `layouts/partials/seo.html` — meta description, canonical, Open Graph and Twitter tags; called from `baseof.html` for every page. `/meetups/` shows exactly what `/` shows (the current month), so its canonical and `og:url` point to `/` and `content/meetups/_index.md` takes it out of the sitemap; the header's « Agenda » links to `/` for the same reason. The path itself stays: it is the parent of every month and event URL
 - `layouts/partials/og-image.html` — builds the social card, returns its absolute URL
 - `layouts/partials/text-wrap.html` — line-breaking helper for `images.Text`
 - `layouts/partials/event-times.html` — single owner of event timing. Parses `startTime`/`endTime` (including the fuzzy vocabulary), applies the 2-hour default and the end-computation rule, and returns `{ start, end, allDay, endIsDefault }` zoned to `Europe/Paris`. Consumed by `calendar.ics` and `meetups/single.html`

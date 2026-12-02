@@ -21,12 +21,13 @@
   <header>
     <a href="{{ "/" | relURL }}" class="site-title" translate="no">{{ .Site.Title }}</a>
     {{/* Navigation principale. L'entrée de la section courante est marquée par
-         aria-current : "page" sur la page d'index elle-même, "true" sur ses
-         descendants (un mois, un événement, un groupe). L'accueil n'en marque
-         aucune : il montre le mois en cours mais n'est pas /meetups/. */}}
+         aria-current : "page" sur sa page elle-même, "true" sur ses descendants
+         (un mois, un événement, un groupe). « Agenda » mène à l'accueil, qui
+         montre le mois en cours : /meetups/ affiche la même chose et n'est
+         qu'un doublon (sa balise canonical pointe vers /, voir seo.html). */}}
     <nav class="site-nav" aria-label="Navigation principale">
-      {{ range slice (dict "path" "/meetups/" "label" "Agenda") (dict "path" "/groups/" "label" "Groupes") (dict "path" "/calendrier/" "label" "S'abonner" "class" "nav-subscribe") }}
-        {{ $section := strings.Trim .path "/" }}
+      {{ range slice (dict "path" "/" "section" "meetups" "label" "Agenda") (dict "path" "/groups/" "label" "Groupes") (dict "path" "/calendrier/" "label" "S'abonner" "class" "nav-subscribe") }}
+        {{ $section := .section | default (strings.Trim .path "/") }}
         {{ $current := "" }}
         {{ if eq $.RelPermalink .path }}{{ $current = "page" }}{{ else if and (not $.IsHome) (eq $.Section $section) }}{{ $current = "true" }}{{ end }}
         <a href="{{ .path | relURL }}"{{ with .class }} class="{{ . }}"{{ end }}{{ with $current }} aria-current="{{ . }}"{{ end }}>
