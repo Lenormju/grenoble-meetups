@@ -149,7 +149,7 @@ linkedinPost: "https://..."   # optional
 - `layouts/partials/og-image.html` — builds the social card, returns its absolute URL
 - `layouts/partials/text-wrap.html` — line-breaking helper for `images.Text`
 - `layouts/partials/event-times.html` — single owner of event timing. Parses `startTime`/`endTime` (including the fuzzy vocabulary), applies the 2-hour default and the end-computation rule, and returns `{ start, end, allDay, endIsDefault }` zoned to `Europe/Paris`. Consumed by `calendar.ics` and `meetups/single.html`
-- `layouts/partials/banner-afup.html` — site-wide banner for the AFUP open letter (temporary campaign; remove the partial, its call in `baseof.html` and the `.support-banner` CSS when it ends)
+- `layouts/partials/banner-afup.html` — site-wide banner for the AFUP open letter (temporary campaign; remove the partial, its call in `baseof.html` and the `.support-banner` CSS when it ends). Closable: the ✕ stores `afup-banner-dismissed` in `localStorage`, and an inline script placed *before* the banner hides it on later pages before it is painted, so it never flashes
 - `layouts/_default/rss.xml` — RSS feed at `/index.xml`, lists individual meetup events sorted by date (newest first, max 50), excluding cancelled ones
 - `layouts/_default/calendar.ics` — iCal feed at `/meetups.ics`; every event including cancelled ones, which carry `STATUS:CANCELLED` (see "Cancelled events"). Defines an `ics-escape` template for RFC 5545 escaping and emits an explicit `DTEND` in every timed case, computed by `event-times.html`
 
