@@ -91,8 +91,9 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
   margin-bottom: 1.5rem;
 }
 .site-title {
@@ -100,23 +101,42 @@ header {
   font-size: 1.1rem;
   text-decoration: none;
 }
-header nav a {
-  font-size: 0.9rem;
-  text-decoration: none;
+/* Cibles de 44 px de haut, en desktop comme en mobile. */
+.site-nav { display: flex; align-items: center; gap: 0.25rem; }
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 6px;
+  font-size: 1rem;
   color: var(--text-muted);
+  text-decoration: none;
 }
-header nav a:hover { text-decoration: underline; }
-header nav { display: flex; align-items: center; gap: 1rem; }
-.header-icons { display: flex; align-items: center; }
+.site-nav a:hover { color: var(--text); background: var(--bg-muted); }
+.site-nav a[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--ical);
+}
+.site-nav .nav-subscribe {
+  margin-left: 0.5rem;
+  background: var(--ical);
+  color: #fff;
+  font-weight: 600;
+}
+.site-nav .nav-subscribe:hover { background: var(--ical-hover); color: #fff; }
+/* Sur /calendrier/, le bouton garde sa forme ; un fond plus foncé le marque. */
+.site-nav .nav-subscribe[aria-current] { background: var(--ical-hover); color: #fff; border-radius: 6px; box-shadow: none; }
 @media (max-width: 640px) {
-  .header-icons svg { width: 20px; height: 20px; }
+  /* Titre sur sa ligne, puis la navigation sur toute la largeur. */
+  header { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+  .site-nav { gap: 0; }
+  .site-nav a:first-child { padding-left: 0; }
+  .site-nav .nav-subscribe { margin-left: auto; }
 }
-.rss-link { display: flex; align-items: center; color: var(--rss); border-left: 1px solid var(--border); padding-left: 1rem; margin-left: 0.25rem; }
-.rss-link:hover { color: var(--rss-hover); }
-.ical-link { display: flex; align-items: center; color: var(--ical); padding-left: 0.75rem; }
-.ical-link:hover { color: var(--ical-hover); }
-.github-link { display: flex; align-items: center; color: var(--github); padding-left: 0.75rem; }
-.github-link:hover { color: var(--text); }
 
 /* ─── Month navigation ───────────────────────── */
 .month-nav {
