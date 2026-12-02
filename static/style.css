@@ -537,6 +537,41 @@ footer {
   border-color: var(--highlight);
 }
 
+/* Mobile: a native select replaces the pills (see month-calendar.html). */
+.group-select { display: none; }
+@media (max-width: 640px) {
+  .group-filters { display: none; }
+  .group-select {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    color: var(--text-muted);
+  }
+  .group-select select {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 2.2rem 0 0.8rem;
+    /* 16 px at least: iOS zooms the page on focus below that. */
+    font: inherit;
+    font-size: 1rem;
+    color: var(--text);
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23555' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    appearance: none;
+    text-overflow: ellipsis;
+  }
+  .group-select.on select {
+    background-color: var(--highlight-bg);
+    border-color: var(--highlight);
+    color: var(--highlight);
+    font-weight: 600;
+  }
+}
+
 /* ─── Group page event list ───────────────────── */
 .group-events {
   margin-bottom: 2rem;

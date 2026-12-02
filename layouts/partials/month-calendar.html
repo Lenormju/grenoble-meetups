@@ -78,6 +78,18 @@
     <button class="group-tag" data-filter="{{ .slug }}" aria-pressed="false" translate="no">{{ .title }}</button>
   {{ end }}
 </div>
+{{/* Mobile replaces the pills (which can fill a whole screen) with a native
+   select: the OS picker brings large touch targets, and the closed select
+   names the active group. Both controls drive the same filter. */}}
+<label class="group-select">
+  <span>Groupe :</span>
+  <select>
+    <option value="all">Tous</option>
+    {{ range $groupItems }}
+      <option value="{{ .slug }}" translate="no">{{ .title }}</option>
+    {{ end }}
+  </select>
+</label>
 {{ end }}
 <div class="calendar-day-headers" aria-hidden="true">
   <span>Lundi</span><span>Mardi</span><span>Mercredi</span>
@@ -159,59 +171,61 @@
    display:none in style.css) because space is tight. Not an oversight. */
 (function () {
   var tags = document.querySelectorAll('.group-filters .group-tag');
+  var select = document.querySelector('.group-select select');
+  function apply(filter) {
+    tags.forEach(function (b) {
+      var on = b.dataset.filter === filter;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    select.value = filter;
+    select.parentNode.classList.toggle('on', filter !== 'all');
+    document.querySelectorAll('.event-item').forEach(function (item) {
+      if (filter === 'all') {
+        item.classList.remove('event-match');
+      } else {
+        var groups = item.dataset.groups ? item.dataset.groups.split(' ') : [];
+        item.classList.toggle('event-match', groups.indexOf(filter) !== -1);
+      }
+    });
+    document.querySelectorAll('.calendar-cell:not(.empty):not(.no-events)').forEach(function (cell) {
+      if (filter === 'all') {
+        cell.classList.remove('cell-match', 'cell-no-match');
+      } else {
+        var items = cell.querySelectorAll('.event-item');
+        var hasMatch = false;
+        items.forEach(function (item) {
+          var groups = item.dataset.groups ? item.dataset.groups.split(' ') : [];
+          if (groups.indexOf(filter) !== -1) hasMatch = true;
+        });
+        cell.classList.toggle('cell-match', hasMatch);
+        cell.classList.toggle('cell-no-match', !hasMatch);
+      }
+    });
+    /* Mobile only (the label is display:none on desktop): a week whose events
+       are all hidden by the filter says so, rather than showing a bare header. */
+    document.querySelectorAll('.week-filtered').forEach(function (msg) {
+      var hidden = {};
+      var shown = 0;
+      for (var el = msg.nextElementSibling; el && !el.classList.contains('week-label'); el = el.nextElementSibling) {
+        if (!el.classList.contains('calendar-cell')) continue;
+        el.querySelectorAll('.event-item').forEach(function (item) {
+          var groups = item.dataset.groups ? item.dataset.groups.split(' ') : [];
+          if (filter === 'all' || groups.indexOf(filter) !== -1) { shown++; return; }
+          hidden[item.querySelector('a').getAttribute('href')] = true;
+        });
+      }
+      var n = Object.keys(hidden).length;
+      msg.textContent = shown || !n ? '' : n + (n > 1 ? ' événements masqués' : ' événement masqué') + ' par le filtre';
+    });
+  }
   tags.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var filter = this.classList.contains('active') && this.dataset.filter !== 'all'
-        ? 'all'
-        : this.dataset.filter;
-      var selected = filter === 'all'
-        ? document.querySelector('.group-filters .group-tag[data-filter="all"]')
-        : this;
-      tags.forEach(function (b) {
-        var on = b === selected;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      document.querySelectorAll('.event-item').forEach(function (item) {
-        if (filter === 'all') {
-          item.classList.remove('event-match');
-        } else {
-          var groups = item.dataset.groups ? item.dataset.groups.split(' ') : [];
-          item.classList.toggle('event-match', groups.indexOf(filter) !== -1);
-        }
-      });
-      document.querySelectorAll('.calendar-cell:not(.empty):not(.no-events)').forEach(function (cell) {
-        if (filter === 'all') {
-          cell.classList.remove('cell-match', 'cell-no-match');
-        } else {
-          var items = cell.querySelectorAll('.event-item');
-          var hasMatch = false;
-          items.forEach(function (item) {
-            var groups = item.dataset.groups ? item.dataset.groups.split(' ') : [];
-            if (groups.indexOf(filter) !== -1) hasMatch = true;
-          });
-          cell.classList.toggle('cell-match', hasMatch);
-          cell.classList.toggle('cell-no-match', !hasMatch);
-        }
-      });
-      /* Mobile only (the label is display:none on desktop): a week whose events
-         are all hidden by the filter says so, rather than showing a bare header. */
-      document.querySelectorAll('.week-filtered').forEach(function (msg) {
-        var hidden = {};
-        var shown = 0;
-        for (var el = msg.nextElementSibling; el && !el.classList.contains('week-label'); el = el.nextElementSibling) {
-          if (!el.classList.contains('calendar-cell')) continue;
-          el.querySelectorAll('.event-item').forEach(function (item) {
-            var groups = item.dataset.groups ? item.dataset.groups.split(' ') : [];
-            if (filter === 'all' || groups.indexOf(filter) !== -1) { shown++; return; }
-            hidden[item.querySelector('a').getAttribute('href')] = true;
-          });
-        }
-        var n = Object.keys(hidden).length;
-        msg.textContent = shown || !n ? '' : n + (n > 1 ? ' événements masqués' : ' événement masqué') + ' par le filtre';
-      });
+      /* Clicking the active pill again clears the filter. */
+      apply(this.classList.contains('active') ? 'all' : this.dataset.filter);
     });
   });
+  select.addEventListener('change', function () { apply(this.value); });
 })();
 </script>
 {{ end }}
