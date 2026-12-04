@@ -1,20 +1,38 @@
 # Newsletter LinkedIn
 
-Préparer la newsletter LinkedIn mensuelle pour les meetups de Grenoble : sanity check du contenu, texte du post, carousel, texte Slack.
+Préparer la newsletter LinkedIn pour les meetups de Grenoble, au choix **mensuelle** ou **hebdomadaire** : sanity check du contenu, texte du post, carousel, texte Slack.
 
 ---
 
-## 1. Quel mois ?
+## 1. Quelle plage ?
 
-Si l'utilisateur ne précise pas, utiliser le mois **suivant** (la newsletter est publiée en début de mois pour le mois en cours, mais préparée avant).
+Deux modes ; **tout le reste du skill est identique, seule la plage change.**
 
-Le contenu du mois cible est dans `content/meetups/YYYY-MM/`.
+| Mode | Plage | Par défaut |
+|---|---|---|
+| Mensuel | Un mois `YYYY-MM` | Le mois **suivant** (publié en début de mois, préparé avant) |
+| Hebdomadaire | Une semaine ISO `YYYY-Www`, du lundi au dimanche | La semaine **en cours** (publiée le lundi) |
+
+L'utilisateur parle de « la semaine » / « hebdo » ou donne une semaine → mode hebdo. Sinon → mensuel.
+
+Contenu du mois cible : `content/meetups/YYYY-MM/`. En mode hebdo, une semaine peut chevaucher
+deux dossiers (`2026-W49` = 30 novembre → 6 décembre) : lire les deux, et ne garder que les
+événements dont les dates touchent la plage (un multi-jours commencé avant la plage compte).
+
+```bash
+# numéro de semaine ISO d'aujourd'hui
+date +%G-W%V
+# fichiers de la semaine (adapter la date du lundi) — ne liste pas un multi-jours commencé avant
+for i in 0 1 2 3 4 5 6; do ls content/meetups/*/$(date -d "2026-12-07 +$i day" +%F)-*.md 2>/dev/null; done
+```
 
 ---
 
 ## 2. Sanity check
 
-Lire tous les fichiers du mois. Vérifier pour chaque événement **actif** (non `cancelled: true`) :
+Lire tous les fichiers de la plage (le mois entier en mode mensuel ; les événements de la semaine en
+mode hebdo, l'événement étant alors à quelques jours — une heure provisoire y est plus urgente).
+Vérifier pour chaque événement **actif** (non `cancelled: true`) :
 
 | Champ | Règle |
 |---|---|
@@ -32,12 +50,13 @@ Signaler également :
 - **Les heures provisoires à confirmer.** Une valeur floue sur un événement *à venir* est une
   promesse en attente : quelqu'un a écrit `soir` parce que l'horaire n'était pas publié, avec
   l'intention de le corriger. Rien dans les données ne distingue cette promesse d'un `soir`
-  définitif sur un événement passé — et ce skill tourne toujours sur un mois à venir, donc **toute
+  définitif sur un événement passé — et ce skill tourne toujours sur une plage à venir (mois ou semaine), donc **toute
   valeur floue qu'il rencontre est provisoire par construction**. C'est aussi le moment le moins
   coûteux pour poser la question : on est déjà en contact avec les organisateurs pour le post.
 
   ```bash
   # heures encore provisoires sur le mois cible (adapter YYYY-MM)
+  # en mode hebdo : même grep sur les fichiers de la semaine listés en section 1
   grep -rlE '^startTime: "(midi|après-midi|soir)"' content/meetups/YYYY-MM/
   ```
 
@@ -45,7 +64,7 @@ Signaler également :
   la bonne valeur — l'omettre produirait un événement « toute la journée », ce qui est pire.
 - Les événements multi-jours sans `endDate`
 - Les doublons potentiels (même titre, même date)
-- Le `_index.md` du mois (doit exister avec `title` et `date`)
+- Mode mensuel : le `_index.md` du mois (doit exister avec `title` et `date`)
 - **Les `description` dupliquées**, y compris avec les mois passés — une même phrase sur plusieurs
   pages est un signal de contenu dupliqué, et c'est le champ qui devrait justement les distinguer
   dans les résultats de recherche. Les séries récurrentes (Human Talks, Game Dev, SICP…) sont les
@@ -72,7 +91,7 @@ Règles :
 - **Ordre chronologique**, annulés exclus
 - `à` entre le numéro de jour et une heure numérique (`mercredi 01 à 19h`)
 - Pas de `à` avant `midi` / `soir` (`jeudi 02 midi`)
-- Si un workshop se répète plusieurs fois dans le mois, lister chaque occurrence séparément (sans mentionner "2ème session" ou numérotation)
+- Si un workshop se répète plusieurs fois dans la plage, lister chaque occurrence séparément (sans mentionner "2ème session" ou numérotation)
 - URL = premier lien **non-LinkedIn** du front matter. Si le seul lien disponible est un post
   LinkedIn, le prendre quand même — en dernier recours c'est mieux que rien. Si l'événement n'a
   aucun lien, **omettre la ligne d'URL** : ne jamais se replier sur la page de l'événement sur
@@ -105,6 +124,8 @@ Règles :
 
 ### Structure du post
 
+Identique en mode hebdo : seule la liste d'événements (la semaine) et l'intro changent.
+
 ```
 [Intro contextuelle — ton décontracté, référence à la saison ou à l'actualité]
 
@@ -124,21 +145,31 @@ Retrouvez tous les détails sur https://grenoble-meetups.fr
 - Juillet : *"Juillet démarre, voici les meetups tech à Grenoble avant la trêve estivale 🌞"*
 - Septembre : *"La rentrée approche, les meetups aussi 👇"*
 - Janvier : *"Bonne année ! Voici les premiers meetups tech grenoblois de 2027 👇"*
+- Hebdo : *"Cette semaine à Grenoble 👇"* — court, sans référence au mois ; varier selon la saison ou l'actualité
 
 ---
 
 ## 4. Carousel
 
-Le visuel du post est un **carousel PDF** uploadé sur LinkedIn : une slide de vue d'ensemble du mois, puis une slide par jour ayant des événements.
+Le visuel du post est un **carousel PDF** uploadé sur LinkedIn : une slide de vue d'ensemble de la plage (mois ou semaine), puis une slide par jour ayant des événements.
 
 ### Lancement
 
-Il n'y a **rien à éditer** — tout est lu depuis `content/meetups/YYYY-MM/`. Le mois est un argument :
+Il n'y a **rien à éditer** — tout est lu depuis `content/meetups/`. La plage est un argument (`--month` ou `--week`). Pour un mois :
 
 ```bash
 cd calendar_generators
 uv run --with playwright --with pyyaml --with img2pdf python3 gen_carousel.py --month 2026-10
 ```
+
+Une semaine ISO au lieu d'un mois :
+
+```bash
+cd calendar_generators
+uv run --with playwright --with pyyaml --with img2pdf python3 gen_carousel.py --week 2026-W50
+```
+
+Sorties dans `calendar_generators/2026-W50/` (`carousel_semaine_2026_W50_NN.png` et `.pdf`), gitignorées comme celles des mois.
 
 Premier lancement sur une machine neuve, une seule fois (~115 Mo) :
 
@@ -148,16 +179,19 @@ uv run --with playwright python3 -m playwright install chromium
 
 ### Sorties
 
-Dans `calendar_generators/YYYY-MM/` (un dossier par mois, créé au besoin), toutes gitignorées (ce sont des artefacts, régénérables en quelques secondes) :
+Dans `calendar_generators/YYYY-MM/` (un dossier par mois ou par semaine, créé au besoin), toutes gitignorées (ce sont des artefacts, régénérables en quelques secondes) :
 
 - `carousel_<mois>_<année>_NN.png` — les slides
 - `carousel_<mois>_<année>.pdf` — **c'est ce fichier qu'on uploade sur LinkedIn**
 
 ### Ce qu'il faut savoir
 
-- **Relancer le script après toute modification du contenu du mois.** Le carousel est un instantané ; un événement ajouté après coup n'y sera pas.
+- **Relancer le script après toute modification du contenu de la plage.** Le carousel est un instantané ; un événement ajouté après coup n'y sera pas.
 - Un événement **multi-jours** (`endDate`) s'étale sur toutes ses journées dans la grille de la slide 1, mais n'a **qu'une seule carte**, avec sa plage (`1 → 3 octobre`) dans la ligne meta — pas N slides quasi identiques.
-- Un événement **sans `location`** affiche « Lieu annoncé prochainement » (constante `LOCATION_TBA`). Sans danger, puisqu'on ne génère un carousel que pour un mois à venir.
+- Un événement **sans `location`** affiche « Lieu annoncé prochainement » (constante `LOCATION_TBA`). Sans danger, puisqu'on ne génère un carousel que pour une plage à venir.
+- **Mode hebdo** : la slide 1 est une liste des 7 jours (lundi → dimanche) au lieu de la grille du mois, puis une slide par jour ayant des événements. Un multi-jours commencé avant la semaine a sa carte au premier jour de la semaine, avec sa plage complète dans la ligne meta.
+- Une semaine **sans événement** ne produit rien (message d'erreur) : c'est un signal pour sauter le post, pas un bug.
+- Si une journée est trop chargée, le script s'arrête avec `overflows its slide` plutôt que de publier une slide tronquée.
 - Le rendu passe par Chromium (Playwright), donc les emojis sont en couleur et le CSS est du vrai CSS — contrairement à l'image calendrier, qui passe par Pillow.
 
 ### Image calendrier (optionnelle)
@@ -175,6 +209,11 @@ Dans `calendar_generators/YYYY-MM/` (un dossier par mois, créé au besoin), tou
 ## 5. Texte Slack
 
 À générer **après** la publication du post LinkedIn : le texte cite son URL, qui doit d'abord être renseignée dans `linkedinPost` du `_index.md` du mois. Si `linkedinPost` est absent, le signaler et laisser la ligne en placeholder.
+
+**Mode hebdo.** Le texte est identique, avec deux différences :
+
+- l'en-tête devient `Meetups de Grenoble de la semaine du [D] au [D] [mois] :` (ex. `semaine du 7 au 13 décembre` ; à cheval sur deux mois : `du 30 novembre au 6 décembre`) ;
+- une semaine n'a pas de `_index.md` où stocker l'URL du post : **l'utilisateur la fournit au moment de générer le texte**. Sans URL, laisser la ligne `post LinkedIn :` en placeholder et le signaler, comme pour un `linkedinPost` absent.
 
 ### Template
 
