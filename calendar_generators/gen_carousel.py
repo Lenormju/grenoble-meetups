@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-Generate a LinkedIn carousel for one month of Grenoble meetups.
+Generate a LinkedIn carousel for one month (or one ISO week) of Grenoble meetups.
 
 First-time setup (installs Chromium — once):
     uv run --with playwright python3 -m playwright install chromium
 
 Usage:
     uv run --with playwright --with pyyaml --with img2pdf python3 gen_carousel.py --month 2026-10
+    uv run --with playwright --with pyyaml --with img2pdf python3 gen_carousel.py --week 2026-W50
+
+Weekly output goes to 2026-W50/, named carousel_semaine_2026_W50_NN.png / .pdf.
 
 Output (next to this script):
     carousel_octobre_2026_01.png  … overview
@@ -14,8 +17,10 @@ Output (next to this script):
     carousel_octobre_2026.pdf     → upload this to LinkedIn
 """
 
+import argparse
 import base64
 import calendar as cal_module
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -23,7 +28,8 @@ from playwright.sync_api import sync_playwright
 
 from meetup_data import (
     DAYS_LONG, DAYS_SHORT, Event, FR_MONTHS,
-    format_time, holidays_in, load_events, month_arg_parser, month_label, parse_month,
+    format_time, holidays_in, load_events, load_events_between,
+    month_label, parse_month, parse_week, week_label,
 )
 
 SLIDE_W, SLIDE_H = 1080, 1080
@@ -64,6 +70,23 @@ body { width: 1080px; height: 1080px; overflow: hidden; background: #f8fafc;
 .footer { height: 52px; background: #fff; border-top: 1px solid #e2e8f0;
           display: flex; align-items: center; justify-content: center;
           color: #64748b; font-size: 14px; font-weight: 500; flex-shrink: 0; }
+"""
+
+# Week overview: the month grid would give seven 150 px columns for long titles, so a week
+# is a list instead — one row per day, busy days growing at the expense of empty ones.
+WEEK_CSS = OVERVIEW_CSS + """
+.rows { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.row { flex: 1; display: flex; align-items: center; gap: 24px; padding: 0 28px;
+       border-bottom: 1px solid #e2e8f0; background: #fff; }
+.row.em { background: #f8fafc; }
+.row.em.hol { background: #fff7ed; }
+.when { width: 150px; flex-shrink: 0; display: flex; align-items: baseline; gap: 12px; }
+.num { font-size: 44px; font-weight: 800; color: #1d4ed8; line-height: 1; }
+.dow { font-size: 18px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .5px; }
+.row.em .num { font-size: 32px; font-weight: 500; color: #94a3b8; }
+.row.em .dow { color: #94a3b8; font-weight: 500; }
+.pills { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.row .pill { margin-bottom: 0; font-size: 20px; padding: 4px 12px; line-height: 1.3; }
 """
 
 CARD_CSS = """
@@ -189,15 +212,47 @@ def overview_html(year: int, month: int, events: list[Event], font_css: str) -> 
     )
 
 
-def day_card_html(year: int, month: int, day: int, events: list[Event],
+def week_overview_html(first: date, last: date, events: list[Event], font_css: str) -> str:
+    """Slide 1 of a weekly carousel — the seven days of the window, Monday to Sunday."""
+    by_day: dict[date, list[str]] = {}
+    for e in events:
+        for d in e.days_between(first, last):
+            by_day.setdefault(d, []).append(escape(e.title + e.span_suffix))
+
+    rows = []
+    for i in range((last - first).days + 1):
+        d = first + timedelta(days=i)
+        holiday = holidays_in(d.month).get(d.day)
+        when = (f'<div class="when"><span class="num">{d.day}</span>'
+                f'<span class="dow">{DAYS_SHORT[d.weekday()]}</span></div>')
+        if d in by_day:
+            pills = "".join(f'<div class="pill">{t}</div>' for t in by_day[d])
+            rows.append(f'<div class="row ev">{when}<div class="pills">{pills}</div></div>')
+        else:
+            hcls = " hol" if holiday else ""
+            hname = f'<div class="hname">🇫🇷 {escape(holiday)}</div>' if holiday else ""
+            rows.append(f'<div class="row em{hcls}">{when}{hname}</div>')
+
+    return (
+        f'<!DOCTYPE html><html><head><meta charset="utf-8">'
+        f'<style>{font_css}{WEEK_CSS}</style></head><body>'
+        f'<div class="header"><h1>Meetups Grenoble · Semaine du {week_label(first, last)}</h1>'
+        f'<div class="url">grenoble-meetups.fr</div></div>'
+        f'<div class="rows">{"".join(rows)}</div>'
+        f'<div class="footer">{len(events)} meetups · #grenoble_meetups</div>'
+        f'</body></html>'
+    )
+
+
+def day_card_html(day: date, events: list[Event],
                   slide_num: int, total: int, font_css: str) -> str:
-    day_name = DAYS_LONG[cal_module.weekday(year, month, day)]
+    day_name = DAYS_LONG[day.weekday()]
 
     event_parts = []
     for e in events:
         bits = []
         if e.is_multi_day:
-            bits.append(f"{e.start.day} → {e.end.day} {FR_MONTHS[month - 1].lower()}")
+            bits.append(f"{e.start.day} → {e.end.day} {FR_MONTHS[e.end.month - 1].lower()}")
         bits.append(format_time(e.time))
         bits.append(e.location.get("name") or LOCATION_TBA)
         meta = " · ".join(b for b in bits if b)
@@ -222,10 +277,10 @@ def day_card_html(year: int, month: int, day: int, events: list[Event],
         f'</div>'
         f'<div class="body">'
         f'<div class="day-header">'
-        f'<span class="big-day">{day:02d}</span>'
+        f'<span class="big-day">{day.day:02d}</span>'
         f'<span class="day-name">{day_name}</span>'
         f'</div>'
-        f'<div class="month-lbl">{month_label(year, month)}</div>'
+        f'<div class="month-lbl">{month_label(day.year, day.month)}</div>'
         f'<hr>'
         f'<div class="events">{events_html}</div>'
         f'</div>'
@@ -236,45 +291,27 @@ def day_card_html(year: int, month: int, day: int, events: list[Event],
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def screenshot(page, html: str, path: Path, check_fit: bool = False) -> None:
+def screenshot(page, html: str, path: Path, fit_selector: str | None = None) -> None:
     page.set_content(html, wait_until="load")
-    if check_fit:
+    if fit_selector:
         # Fail loudly rather than publish a clipped slide: content taller than the
-        # page squeezes the footer, and .events silently hides what overflows it.
+        # page squeezes the footer, and the container silently hides what overflows it.
         overflow = page.evaluate(
-            "() => { const e = document.querySelector('.events');"
+            "(sel) => { const e = document.querySelector(sel);"
             " return Math.max(document.body.scrollHeight - innerHeight,"
-            " e.scrollHeight - e.clientHeight); }"
+            " e.scrollHeight - e.clientHeight); }",
+            fit_selector,
         )
         if overflow > 0:
             raise SystemExit(f"{path.name}: content overflows its slide by {overflow}px")
     page.screenshot(path=str(path))
 
 
-def main() -> None:
-    args = month_arg_parser(__doc__ or "").parse_args()
-    year, month = parse_month(args.month)
-
-    print("Reading Hugo content…")
-    events = load_events(year, month)
-    if not events:
-        raise SystemExit(f"No events found for {args.month}")
-
-    # One card per day that *starts* an event — a multi-day event gets a single
-    # card, with its span in the meta line, rather than N near-identical slides.
-    by_start: dict[int, list[Event]] = {}
-    for e in events:
-        by_start.setdefault(e.start.day, []).append(e)
-    event_days = sorted(by_start)
-    total = 1 + len(event_days)
-    print(f"  → {len(events)} events · {len(event_days)} event days · {total} slides")
-
-    print("Loading font…")
-    font_css = load_font_css()
-
-    out = Path(__file__).parent / f"{year:04d}-{month:02d}"
+def render_carousel(out: Path, prefix: str, overview: str, overview_fit: str | None,
+                    cards: list[tuple[date, list[Event]]], font_css: str) -> None:
+    """Screenshot the overview + one card per day, then bundle them into a PDF."""
     out.mkdir(exist_ok=True)
-    prefix = f"carousel_{FR_MONTHS[month - 1].lower()}_{year}"
+    total = 1 + len(cards)
     png_paths: list[Path] = []
 
     try:
@@ -283,16 +320,16 @@ def main() -> None:
             page = browser.new_page(viewport={"width": SLIDE_W, "height": SLIDE_H})
 
             p = out / f"{prefix}_01.png"
-            screenshot(page, overview_html(year, month, events, font_css), p)
+            screenshot(page, overview, p, fit_selector=overview_fit)
             png_paths.append(p)
             print(f"  ✓ 1/{total}: overview")
 
-            for idx, day in enumerate(event_days, 2):
+            for idx, (day, day_events) in enumerate(cards, 2):
                 p = out / f"{prefix}_{idx:02d}.png"
-                screenshot(page, day_card_html(year, month, day, by_start[day], idx, total, font_css), p,
-                           check_fit=True)
+                screenshot(page, day_card_html(day, day_events, idx, total, font_css), p,
+                           fit_selector=".events")
                 png_paths.append(p)
-                print(f"  ✓ {idx}/{total}: {day} {month_label(year, month)}")
+                print(f"  ✓ {idx}/{total}: {day.day} {month_label(day.year, day.month)}")
 
             browser.close()
 
@@ -309,6 +346,62 @@ def main() -> None:
     print(f"\n✓ {pdf_path.name}  ({total} pages — upload this to LinkedIn)")
     for p in png_paths:
         print(f"  {p.name}")
+
+
+def cards_by_start(events: list[Event], first: date) -> list[tuple[date, list[Event]]]:
+    """
+    One card per day that *starts* an event — a multi-day event gets a single card, with
+    its span in the meta line, rather than N near-identical slides. An event begun before
+    the window (`first`) gets its card on the window's first day.
+    """
+    by_start: dict[date, list[Event]] = {}
+    for e in events:
+        by_start.setdefault(max(e.start, first), []).append(e)
+    return sorted(by_start.items())
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    which = ap.add_mutually_exclusive_group(required=True)
+    which.add_argument("--month", metavar="YYYY-MM", help="month to render, e.g. 2026-10")
+    which.add_argument("--week", metavar="YYYY-Www", help="ISO week to render, e.g. 2026-W50")
+    args = ap.parse_args()
+
+    print("Reading Hugo content…")
+    if args.month:
+        year, month = parse_month(args.month)
+        first = date(year, month, 1)
+        events = load_events(year, month)
+        out_name = f"{year:04d}-{month:02d}"
+        prefix = f"carousel_{FR_MONTHS[month - 1].lower()}_{year}"
+    else:
+        first, last = parse_week(args.week)
+        events = load_events_between(first, last)
+        iso_year, iso_week, _ = first.isocalendar()
+        out_name = f"{iso_year:04d}-W{iso_week:02d}"
+        prefix = f"carousel_semaine_{iso_year}_W{iso_week:02d}"
+
+    if not events:
+        raise SystemExit(f"No events found for {args.month or args.week}")
+    cards = cards_by_start(events, first)
+    print(f"  → {len(events)} events · {len(cards)} event days · {1 + len(cards)} slides")
+
+    print("Loading font…")
+    font_css = load_font_css()
+
+    if args.month:
+        overview, overview_fit = overview_html(year, month, events, font_css), None
+    else:
+        overview, overview_fit = week_overview_html(first, last, events, font_css), ".rows"
+
+    render_carousel(
+        out=Path(__file__).parent / out_name,
+        prefix=prefix,
+        overview=overview,
+        overview_fit=overview_fit,
+        cards=cards,
+        font_css=font_css,
+    )
 
 
 if __name__ == "__main__":
