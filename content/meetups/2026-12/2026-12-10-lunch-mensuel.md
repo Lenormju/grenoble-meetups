@@ -1,4 +1,5 @@
 ---
+cancelled: true
 title: "Femmes dans la Tech Isère : Lunch mensuel 🍽️"
 description: "Lunch du collectif Femmes dans la Tech Isère sur « Femmes de la Tech et IA responsable », avec le retour d'expérience de Hardis Group à Seyssinet-Pariset."
 startDate: "2026-12-10"
